@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinity VR - הזמנת מקומות</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        html {
+            /* גלילה חלקה וננעלת לפי עמודים */
+            scroll-behavior: smooth;
+            scroll-snap-type: y mandatory;
+            overflow-y: scroll;
+        }
+
+        body, html {
+            width: 100%;
+            background-color: #05050c;
+            color: #fff;
+        }
+
+        /* רקע קבוע מאחור + החזרת האנימציה המקורית שלך backgroundMove */
+        .background-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('bg.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 1;
+            filter: brightness(1.0) contrast(1.2); 
+            animation: backgroundMove 25s ease-in-out infinite alternate;
+            transition: filter 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        @keyframes backgroundMove {
+            0% { transform: scale(1.0); }
+            50% { transform: scale(1.03) translate(-0.5%, 0.5%); }
+            100% { transform: scale(1.0); }
+        }
+
+        /* מיכל חלקיקי ניאון קבוע ברקע */
+        .particles-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        /* עיצוב החלקיקים הזוהרים */
+        .neon-particle {
+            position: absolute;
+            border-radius: 50%;
+            background: #00f0ff;
+            box-shadow: 0 0 6px #00f0ff, 0 0 12px #00f0ff;
+            opacity: 0.5;
+            animation: floatUp linear infinite;
+        }
+
+        .neon-particle.pink {
+            background: #ff007f;
+            box-shadow: 0 0 6px #ff007f, 0 0 12px #ff007f;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(105vh) translateX(0) scale(1);
+                opacity: 0;
+            }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% {
+                transform: translateY(-10vh) translateX(60px) scale(0.4);
+                opacity: 0;
+            }
+        }
+
+        .background-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.15); 
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        /* מעטפת האתר */
+        .wrapper {
+            position: relative;
+            z-index: 4;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        /* תפריט עליון קבוע ומיושר למרכז */
+        header {
+            position: fixed;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 25px;
+            background: rgba(5, 5, 15, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            width: calc(100% - 50px);
+            max-width: 1150px;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            color: transparent;
+            background: linear-gradient(45deg, #00f0ff, #ff007f);
+            -webkit-background-clip: text;
+        }
+
+        nav {
+            display: flex;
+            gap: 12px;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.05);
+            color: #e0e0e0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 22px;
+            font-size: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-decoration: none;
+        }
+
+        .tab-btn:hover {
+            transform: scale(1.1);
+            background: linear-gradient(45deg, #00f0ff, #ff007f);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.5);
+        }
+
+        .tab-btn.active {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #00f0ff;
+            color: #fff;
+            box-shadow: inset 0 0 8px rgba(0, 240, 255, 0.2);
+        }
+
+        main {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        /* הגדרת כל סקשן כעמוד ננעל עצמאי */
+        .section-wrapper {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            padding: 20px;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+        }
+
+        /* הריבועים הכתובים - שקופים במיוחד ומשתלבים ברקע */
+        .section-content {
+            width: 100%;
+            max-width: 580px;
+            background: rgba(7, 7, 18, 0.35); 
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.12); 
+            border-radius: 18px;
+            padding: 45px 35px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            transition: transform 0.4s ease, border-color 0.4s ease;
+            margin-top: 60px;
+        }
+
+        .section-content:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0, 240, 255, 0.3);
+        }
+
+        h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+            color: #00f0ff;
+            text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+        }
+
+        p {
+            font-size: 17px;
+            max-width: 100%;
+            line-height: 1.6;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8); 
+        }
+
+        .price-list, .contact-info {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            width: 100%;
+            max-width: 440px;
+            margin-top: 15px;
+        }
+
+        .price-item, .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .price-item:last-child, .info-item:last-child {
+            border-bottom: none;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 380px;
+            margin-top: 10px;
+        }
+
+        input, select {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 11px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        input:focus, select:focus {
+            border-color: #ff007f;
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.3);
+        }
+
+        select option {
+            background-color: #05050c;
+            color: #fff;
+        }
+
+        .submit-btn {
+            background: linear-gradient(45deg, #ff007f, #00f0ff);
+            color: white;
+            border: none;
+            padding: 13px;
+            font-size: 17px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 5px;
+        }
+
+        .submit-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.5);
+        }
+
+        .success-msg {
+            display: none;
+            color: #00ff66;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 15px;
+            text-shadow: 0 0 10px rgba(0, 255, 102, 0.3);
+        }
+
+        .brightness-control {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            z-index: 100;
+            background: rgba(5, 5, 15, 0.85);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .brightness-control label {
+            font-size: 12px;
+            color: #00f0ff;
+            font-weight: bold;
+        }
+
+        .brightness-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .brightness-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #ff007f;
+            box-shadow: 0 0 8px #ff007f;
+            transition: transform 0.1s;
+        }
+
+        /* התאמות למסכים קטנים */
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 12px;
+                top: 10px;
+                width: calc(100% - 20px);
+                padding: 10px;
+            }
+            nav {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 6px;
+            }
+            .tab-btn {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+            .section-content {
+                padding: 25px 15px;
+                margin-top: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="background-container" id="bgContainer"></div>
+    <div class="background-overlay"></div>
+
+    <div class="particles-wrapper" id="particlesWrapper"></div>
+
+    <div class="brightness-control">
+        <label for="brightness">בהירות רקע:</label>
+        <input type="range" id="brightness" class="brightness-slider" min="15" max="100" value="100" oninput="updateBrightness(this.value, true)">
+    </div>
+
+    <div class="wrapper">
+        <header>
+            <div class="logo">INFINITY VR</div>
+            <nav>
+                <button class="tab-btn active" onclick="scrollToSection('home')">דף הבית</button>
+                <button class="tab-btn" onclick="scrollToSection('about')">אודות</button>
+                <button class="tab-btn" onclick="scrollToSection('pricing')">מחירים</button>
+                <button class="tab-btn" onclick="scrollToSection('booking')">הזמנת מקום</button>
+                <button class="tab-btn" onclick="scrollToSection('contact')">כתובת וקשר</button>
+            </nav>
+        </header>
+
+        <main>
+            <div id="home" class="section-wrapper">
+                <section class="section-content">
+                    <h2>ברוכים הבאים ל-Infinity VR</h2>
+                    <p>חווית המציאות המדומה המתקדמת ביותר.<br>החוויה כוללת מגוון רחב של סגנונות: משחקי אקשן, משחקי יריות, חדרי בריחה, משחקים מותאמים לילדים ועוד.<br>ניתן לשחק בקבוצות של 2 עד 12 שחקנים.</p>
+                </section>
+            </div>
+
+            <div id="about" class="section-wrapper">
+                <section class="section-content">
+                    <h2>אודות המתחם</h2>
+                    <p>מתחם Infinity VR מציע את הציוד החדיש ביותר בשוק המציאות המדומה. אנו מספקים חוויות אינטראקטיביות מותאמות אישית ליחידים ולקבוצות (עד 12 שחקנים בו זמנית).</p>
+                </section>
+            </div>
+
+            <div id="pricing" class="section-wrapper">
+                <section class="section-content">
+                    <h2>מחירון פעילות</h2>
+                    <div class="price-list">
+                        <div class="price-item"><span>חצי שעה של חוויה</span> <span>₪55</span></div>
+                        <div class="price-item"><span>50 דקות של חוויה</span> <span>₪80</span></div>
+                        <div class="price-item"><span>כמות שחקנים</span> <span>2 עד 12</span></div>
+                    </div>
+                </section>
+            </div>
+
+            <div id="booking" class="section-wrapper">
+                <section class="section-content">
+                    <h2>שריינו מקום עכשיו</h2>
+                    <p style="font-size: 12px; margin-bottom: 10px; color: #ff007f;">* ההזמנה היא לשריון מקום בלבד. התשלום יתבצע בקופת המתחם.</p>
+                    
+                    <form id="bookingForm" onsubmit="handleBooking(event)">
+                        <input type="text" name="שם מלא" placeholder="שם מלא" required>
+                        <input type="tel" name="טלפון" placeholder="מספר טלפון" required>
+                        
+                        <select name="כמות שחקנים" required>
+                            <option value="" disabled selected>מספר שחקנים</option>
+                            <option value="2">2 שחקנים</option>
+                            <option value="3">3 שחקנים</option>
+                            <option value="4">4 שחקנים</option>
+                            <option value="5">5 שחקנים</option>
+                            <option value="6">6 שחקנים</option>
+                            <option value="7">7 שחקנים</option>
+                            <option value="8">8 שחקנים</option>
+                            <option value="9">9 שחקנים</option>
+                            <option value="10">10 שחקנים</option>
+                            <option value="11">11 שחקנים</option>
+                            <option value="12">12 שחקנים</option>
+                        </select>
+
+                        <input type="date" name="תאריך יעד" required>
+                        
+                        <select name="שעה מבוקשת" required>
+                            <option value="" disabled selected>בחרו שעה</option>
+                            <option value="10:00">10:00</option>
+                            <option value="10:30">10:30</option>
+                            <option value="11:00">11:00</option>
+                            <option value="11:30">11:30</option>
+                            <option value="12:00">12:00</option>
+                            <option value="12:30">12:30</option>
+                            <option value="13:00">13:00</option>
+                            <option value="13:30">13:30</option>
+                            <option value="14:00">14:00</option>
+                            <option value="14:30">14:30</option>
+                            <option value="15:00">15:00</option>
+                            <option value="15:30">15:30</option>
+                            <option value="16:00">16:00</option>
+                            <option value="16:30">16:30</option>
+                            <option value="17:00">17:00</option>
+                            <option value="17:30">17:30</option>
+                            <option value="18:00">18:00</option>
+                            <option value="18:30">18:30</option>
+                            <option value="19:00">19:00</option>
+                            <option value="19:30">19:30</option>
+                            <option value="20:00">20:00</option>
+                            <option value="20:30">20:30</option>
+                            <option value="21:00">21:00</option>
+                            <option value="21:30">21:30</option>
+                        </select>
+                        <button type="submit" class="submit-btn">אישור ושריון מקום</button>
+                    </form>
+                    <div id="successMessage" class="success-msg">המקום שוריין בהצלחה! נתראה במתחם.</div>
+                </section>
+            </div>
+
+            <div id="contact" class="section-wrapper">
+                <section class="section-content">
+                    <h2>איפה אנחנו נמצאים?</h2>
+                    <p style="margin-bottom: 10px;">בואו לבקר אותנו! מומלץ להזמין מקום מראש או ליצור קשר.</p>
+                    <div class="contact-info">
+                        <div class="info-item"><span>כתובת:</span> <span>רחוב הירקון 39, בני ברק (קומה 3)</span></div>
+                        <div class="info-item"><span>טלפון:</span> <span>0504829911</span></div>
+                        <div class="info-item"><span>שעות פעילות:</span> <span>א'-ה': 10:00 - 22:00</span></div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let isManualBrightness = false;
+
+        // יצירת 120 חלקיקי ניאון ששטים ברקע
+        function createNeonParticles() {
+            const wrapper = document.getElementById('particlesWrapper');
+            const particleCount = 120; 
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('neon-particle');
+                
+                if (Math.random() > 0.5) {
+                    particle.classList.add('pink');
+                }
+
+                const size = Math.random() * 3 + 3;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 110 - 5}%`;
+
+                const duration = Math.random() * 12 + 8;
+                particle.style.animationDuration = `${duration}s`;
+                particle.style.animationDelay = `${Math.random() * -20}s`;
+
+                wrapper.appendChild(particle);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', createNeonParticles);
+
+        // גלילה חלקה בלחיצה על כפתורי התפריט
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // זיהוי מיקום הגלילה, עדכון התפריט ושינוי אוטומטי עדין של בהירות הרקע
+        window.addEventListener('scroll', () => {
+            const sections = document.querySelectorAll('.section-wrapper');
+            const navButtons = document.querySelectorAll('.tab-btn');
+            
+            let currentActiveId = '';
+            
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (window.pageYOffset >= sectionTop - 250) {
+                    currentActiveId = section.getAttribute('id');
+                }
+            });
+
+            // ניהול הבהירות האוטומטית: בית = בהיר מלא (100), שאר העמודים = החשכה קלה ועדינה בלבד (85)
+            if (!isManualBrightness) {
+                if (currentActiveId === 'home') {
+                    updateBrightness(100, false);
+                    document.getElementById('brightness').value = 100;
+                } else {
+                    updateBrightness(85, false); 
+                    document.getElementById('brightness').value = 85;
+                }
+            }
+
+            navButtons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('onclick').includes(currentActiveId)) {
+                    btn.classList.add('active');
+                }
+            });
+        });
+
+        // עדכון בהירות הרקע
+        function updateBrightness(value, manualClick = false) {
+            if (manualClick) {
+                isManualBrightness = true; 
+            }
+            const bg = document.getElementById('bgContainer');
+            const decimalValue = value / 100;
+            bg.style.filter = `brightness(${decimalValue}) contrast(1.2)`;
+        }
+
+        // טיפול בטופס (Formspree נשאר מקורי לחלוטין)
+        function handleBooking(event) {
+            event.preventDefault();
+            const form = event.target;
+            const button = form.querySelector('.submit-btn');
+            
+            button.disabled = true;
+            button.innerText = "שולח...";
+
+            fetch('https://formspree.io/f/mykqqdzg', {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { 'Accept': 'application/json' }
+            })
+            .then(response => {
+                if (response.ok) {
+                    form.style.display = 'none';
+                    document.getElementById('successMessage').style.display = 'block';
+                } else {
+                    alert('אופס! חסרים נתונים או שהייתה שגיאה, אנא נסו שוב.');
+                    button.disabled = false;
+                    button.innerText = "אישור ושריון מקום";
+                }
+            })
+            .catch(error => {
+                alert('שגיאת תקשורת. אנא בדקו את החיבור לאינטרנט.');
+                button.disabled = false;
+                button.innerText = "אישור ושריון מקום";
+            });
+        }
+    </script>
+</body>
+</html>
